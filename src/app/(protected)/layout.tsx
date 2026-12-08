@@ -14,7 +14,8 @@ export default function ProtectedLayout({
       <QuickSwitchProvider>
         <SidebarProvider>
           <AppSidebar />
-          <SidebarInset>
+          {/* min-w-0: let the page shrink beside the sidebar instead of being held wide by long content */}
+          <SidebarInset className="min-w-0">
             <QuickSwitchBanner />
             <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 bg-background px-4">
               <SidebarTrigger className="-ml-1" />

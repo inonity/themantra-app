@@ -25,13 +25,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDownIcon, ChevronRightIcon, ReceiptIcon, ImageIcon, XIcon, ArrowUpDownIcon, ArrowUpIcon, ArrowDownIcon, PencilIcon, BanknoteIcon, TrashIcon, MoreVerticalIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon, ReceiptIcon, ImageIcon, XIcon, ArrowUpDownIcon, ArrowUpIcon, ArrowDownIcon, PencilIcon, BanknoteIcon, TrashIcon, MoreVerticalIcon, MessageCircleIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { FacetedFilter, DateRangeFilter } from "@/components/stock/faceted-filter";
 import { EditSaleDialog } from "./edit-sale-dialog";
 import { RecordPaymentDialog } from "./record-payment-dialog";
+import { ShareSaleDialog } from "./share-sale-dialog";
 import { ChangeBatchDialog } from "./change-batch-dialog";
 import { CancelSaleDialog } from "./cancel-sale-dialog";
 import { useCurrentUser } from "@/hooks/useStoreUserEffect";
@@ -714,6 +715,7 @@ export function SalesTable({
   const [editingSale, setEditingSale] = useState<Doc<"sales"> | null>(null);
   const [paymentSale, setPaymentSale] = useState<Doc<"sales"> | null>(null);
   const [cancelingSale, setCancelingSale] = useState<Doc<"sales"> | null>(null);
+  const [sharingSale, setSharingSale] = useState<Doc<"sales"> | null>(null);
 
   function handleSort(col: "date" | "amount") {
     if (sortCol === col) {
@@ -1072,6 +1074,17 @@ export function SalesTable({
                           <DropdownMenuSeparator />
                         </>
                       )}
+                      {sale.saleChannel !== "internal" && !sale.cancelledAt && (
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation?.();
+                            setSharingSale(sale);
+                          }}
+                        >
+                          <MessageCircleIcon className="h-4 w-4" />
+                          WhatsApp
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem
                         onClick={(e) => {
                           e.stopPropagation?.();
@@ -1140,6 +1153,16 @@ export function SalesTable({
           open={!!paymentSale}
           onOpenChange={(open) => {
             if (!open) setPaymentSale(null);
+          }}
+        />
+      )}
+
+      {sharingSale && (
+        <ShareSaleDialog
+          sale={sharingSale}
+          open={!!sharingSale}
+          onOpenChange={(open) => {
+            if (!open) setSharingSale(null);
           }}
         />
       )}

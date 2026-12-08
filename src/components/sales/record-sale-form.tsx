@@ -53,7 +53,9 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TrashIcon, UploadIcon, XIcon, CameraIcon, UserIcon, ShoppingBagIcon, CreditCardIcon, CalendarIcon, TagIcon, PlusIcon, MinusIcon } from "lucide-react";
+import { TrashIcon, UploadIcon, XIcon, CameraIcon, UserIcon, ShoppingBagIcon, CreditCardIcon, CalendarIcon, TagIcon, PlusIcon, MinusIcon, ArrowRightIcon, MessageCircleIcon } from "lucide-react";
+import { ShareSaleByIdDialog } from "@/components/sales/share-sale-dialog";
+import { HQ_BANK, HQ_QR_SRC, bankTransferReference } from "@/lib/hq-payment";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -190,6 +192,8 @@ export function RecordSaleForm({
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [uploadingProof, setUploadingProof] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
+  // The sale just recorded, when the seller opens "Send to customer" from the toast.
+  const [sharingSaleId, setSharingSaleId] = useState<Id<"sales"> | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
@@ -683,7 +687,7 @@ export function RecordSaleForm({
 
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (unifiedItems.length === 0) return;
+    if (unifiedItems.length === 0 || submitting) return;
 
     // Validate amount received is not less than the total (paid/overpayment scenario only)
     if (!isUnpaid && !isPartial && showAmountReceivedCol && amountReceived !== "") {
@@ -717,7 +721,30 @@ export function RecordSaleForm({
     submitSale();
   }
 
+  // Clear the form for the next sale. The sale date is kept on purpose: sales
+  // keyed in one sitting are usually from the same day.
+  function resetForm() {
+    setUnifiedItems([]);
+    setSaleChannel("direct");
+    setPaymentCollector(agentProfile?.paymentCollectorPreference ?? "agent");
+    setCustomerName("");
+    setCustomerPhone("");
+    setCustomerEmail("");
+    setNotes("");
+    setSelectedOfferId("");
+    setPaymentTiming("paid");
+    setAmountPaidNow("");
+    setPaymentMethod(agentProfile?.preferredPaymentMethod ?? "");
+    setPaymentProofFile(null);
+    setPaymentProofPreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    setAmountReceived("");
+    setCustomerPaidMore(false);
+    setOverpaymentRecipient("hq");
+  }
+
   async function submitSale() {
+    if (submitting) return;
     setSubmitting(true);
     try {
       // Upload proof of payment if provided (any non-cash method, regardless of collector)
@@ -889,8 +916,42 @@ export function RecordSaleForm({
         await markConverted({ interestId, saleId });
       }
 
-      toast.success("Sale order submitted successfully");
-      router.push("/dashboard/my-sales");
+      // Stay here so the next sale can be keyed in straight away.
+      resetForm();
+      toast.success(`Sale for ${customerDetail.name} submitted`, {
+        description: "The form is cleared for the next sale.",
+        duration: 15000,
+        // Sonner puts `cancel` before `action`: View, then WhatsApp.
+        cancel: {
+          label: (
+            <>
+              <ArrowRightIcon className="size-4" />
+              <span className="sr-only">View sales</span>
+            </>
+          ),
+          onClick: () => router.push("/dashboard/my-sales"),
+        },
+        action: {
+          label: (
+            <>
+              <MessageCircleIcon className="size-4" />
+              WhatsApp
+            </>
+          ),
+          onClick: () => setSharingSaleId(saleId),
+        },
+        // Outline buttons in the toast's own colour. `!` beats Sonner's
+        // built-in button styles.
+        classNames: {
+          cancelButton:
+            "!size-7 !p-0 !justify-center !rounded-md !bg-transparent !text-current !border !border-current/40 hover:!bg-current/10",
+          actionButton:
+            "!h-7 !px-2 !gap-1 !rounded-md !bg-transparent !text-current !border !border-current/40 hover:!bg-current/10",
+        },
+      });
+      // A sale started from an interest has used it up; drop it from the URL
+      // so the next sale is not linked to the same interest.
+      if (interestId) router.replace("/dashboard/record-sale");
     } catch (error) {
       toast.error(getErrorMessage(error, "Failed to record sale"));
     } finally {
@@ -1656,7 +1717,7 @@ export function RecordSaleForm({
                   className="block rounded-lg border overflow-hidden hover:opacity-75 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring mx-auto"
                 >
                   <img
-                    src="/qr-payment.png"
+                    src={HQ_QR_SRC}
                     alt="QR Payment"
                     className="h-64 w-64 object-contain"
                   />
@@ -1698,22 +1759,15 @@ export function RecordSaleForm({
               <div className="rounded-lg border bg-muted/30 p-4 space-y-4">
                 <div className="space-y-1">
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Transfer to</p>
-                  <p className="font-semibold text-base">Inonity Sdn Bhd</p>
-                  <p className="text-sm text-muted-foreground">RHB Bank</p>
-                  <p className="font-mono font-semibold text-lg tracking-widest">2660 1600 025125</p>
+                  <p className="font-semibold text-base">{HQ_BANK.accountHolder}</p>
+                  <p className="text-sm text-muted-foreground">{HQ_BANK.bankName}</p>
+                  <p className="font-mono font-semibold text-lg tracking-widest">{HQ_BANK.accountNumber}</p>
                 </div>
                 <Separator />
                 <div className="space-y-1">
                   <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment Reference</p>
                   <p className="font-mono font-bold text-xl tracking-widest">
-                    {(() => {
-                      const d = new Date();
-                      const dd = String(d.getDate()).padStart(2, "0");
-                      const mm = String(d.getMonth() + 1).padStart(2, "0");
-                      const yy = String(d.getFullYear()).slice(-2);
-                      const last4 = customerPhone.replace(/\D/g, "").slice(-4) || "XXXX";
-                      return `TM-BT-${yy}${mm}${dd}-${last4}`;
-                    })()}
+                    {bankTransferReference(new Date(), customerPhone)}
                   </p>
                   <p className="text-xs text-muted-foreground">Ask customer to include this reference when transferring.</p>
                 </div>
@@ -1815,6 +1869,16 @@ export function RecordSaleForm({
         </Button>
       </div>
 
+      {sharingSaleId && (
+        <ShareSaleByIdDialog
+          saleId={sharingSaleId}
+          open={!!sharingSaleId}
+          onOpenChange={(open) => {
+            if (!open) setSharingSaleId(null);
+          }}
+        />
+      )}
+
       {/* QR Payment */}
       <Dialog open={showQrDialog} onOpenChange={setShowQrDialog}>
         <DialogContent className="flex flex-col gap-4 sm:max-w-md">
@@ -1826,7 +1890,7 @@ export function RecordSaleForm({
               src={
                 sellerCollects && agentProfile?.paymentQrUrl
                   ? agentProfile.paymentQrUrl
-                  : "/qr-payment.png"
+                  : HQ_QR_SRC
               }
               className="h-auto block"
             />

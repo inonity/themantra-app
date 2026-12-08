@@ -29,6 +29,7 @@ import { UploadIcon, CameraIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/utils";
 import { useCurrentUser } from "@/hooks/useStoreUserEffect";
+import { HQ_BANK, HQ_QR_SRC, bankTransferReference } from "@/lib/hq-payment";
 
 const METHOD_LABELS: Record<string, string> = {
   cash: "Cash",
@@ -192,19 +193,12 @@ export function RecordPaymentDialog({
     }
   }
 
-  const phoneLast4 = (sale.customerDetail?.phone ?? "").replace(/\D/g, "").slice(-4) || "XXXX";
-  const bankReference = (() => {
-    const d = new Date(sale.saleDate);
-    const dd = String(d.getDate()).padStart(2, "0");
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const yy = String(d.getFullYear()).slice(-2);
-    return `TM-BT-${yy}${mm}${dd}-${phoneLast4}`;
-  })();
+  const bankReference = bankTransferReference(sale.saleDate, sale.customerDetail?.phone);
 
   const enlargedQrSrc =
     sellerCollects && sellerProfile?.paymentQrUrl
       ? sellerProfile.paymentQrUrl
-      : "/qr-payment.png";
+      : HQ_QR_SRC;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -358,7 +352,7 @@ export function RecordPaymentDialog({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/qr-payment.png"
+                  src={HQ_QR_SRC}
                   alt="HQ QR Payment"
                   className="h-48 w-48 object-contain"
                 />
@@ -406,10 +400,10 @@ export function RecordPaymentDialog({
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Transfer to
                 </p>
-                <p className="font-semibold text-base">Inonity Sdn Bhd</p>
-                <p className="text-sm text-muted-foreground">RHB Bank</p>
+                <p className="font-semibold text-base">{HQ_BANK.accountHolder}</p>
+                <p className="text-sm text-muted-foreground">{HQ_BANK.bankName}</p>
                 <p className="font-mono font-semibold text-base tracking-widest">
-                  2660 1600 025125
+                  {HQ_BANK.accountNumber}
                 </p>
               </div>
               <Separator />

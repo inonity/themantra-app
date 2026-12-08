@@ -7,6 +7,7 @@ import { RoleSection } from "@/components/settings/role-section";
 import { PaymentPreferencesSection } from "@/components/settings/payment-preferences-section";
 import { PayoutDetailsSection } from "@/components/settings/payout-details-section";
 import { McpSection } from "@/components/settings/mcp-section";
+import { MessageTemplatesSection } from "@/components/settings/message-templates-section";
 import { mcpAllowedForRole } from "@/lib/mcp";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -62,6 +63,8 @@ export function SettingsClient({ appOrigin }: { appOrigin: string }) {
           />
         </>
       )}
+
+      <MessageTemplatesSection />
 
       {mcpAllowedForRole(settingsData.user.role) && (
         <McpSection appOrigin={appOrigin} />

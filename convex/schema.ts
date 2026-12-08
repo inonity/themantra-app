@@ -31,12 +31,34 @@ export default defineSchema({
     passwordResetToken: v.optional(v.string()),
     passwordResetExpiresAt: v.optional(v.number()),
     updatedAt: v.optional(v.number()),
+    // WhatsApp messages to customers: the language this user sends in (set by
+    // their first send), and the template they chose to use for each situation
+    // in each language (messageTemplates ids, at most one per pair).
+    messageLanguage: v.optional(v.union(v.literal("en"), v.literal("ms"))),
+    messageTemplateChoices: v.optional(v.array(v.id("messageTemplates"))),
     // NOTE: "distributor" and "stockist" roles planned for future
   })
     .index("email", ["email"])
     .index("phone", ["phone"])
     .index("by_role", ["role"])
     .index("by_passwordResetToken", ["passwordResetToken"]),
+
+  // WhatsApp message templates for sending sales to customers: HQ's (made by
+  // admins, for everyone) or a seller's own.
+  messageTemplates: defineTable({
+    ownerId: v.id("users"),
+    name: v.string(),
+    language: v.union(v.literal("en"), v.literal("ms")),
+    // When it is sent: money left to pay (sent the day of the sale), paid in
+    // full, or a reminder about money still owed.
+    situation: v.union(v.literal("to_pay"), v.literal("paid"), v.literal("reminder")),
+    body: v.string(),
+    // HQ's: made by an admin, for everyone.
+    shared: v.optional(v.boolean()),
+    updatedAt: v.number(),
+  })
+    .index("by_ownerId", ["ownerId"])
+    .index("by_shared", ["shared"]),
 
   products: defineTable({
     name: v.string(),

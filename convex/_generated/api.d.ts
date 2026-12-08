@@ -41,6 +41,7 @@ import type * as mcp_write from "../mcp/write.js";
 import type * as mcpOAuth from "../mcpOAuth.js";
 import type * as mcpTokens from "../mcpTokens.js";
 import type * as mcpUsage from "../mcpUsage.js";
+import type * as messageTemplates from "../messageTemplates.js";
 import type * as offerPricing from "../offerPricing.js";
 import type * as offers from "../offers.js";
 import type * as orders from "../orders.js";
@@ -98,6 +99,7 @@ declare const fullApi: ApiFromModules<{
   mcpOAuth: typeof mcpOAuth;
   mcpTokens: typeof mcpTokens;
   mcpUsage: typeof mcpUsage;
+  messageTemplates: typeof messageTemplates;
   offerPricing: typeof offerPricing;
   offers: typeof offers;
   orders: typeof orders;
